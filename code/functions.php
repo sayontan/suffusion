@@ -994,7 +994,7 @@ function suffusion_get_rotating_image($folder) {
 			}
 		}
 		closedir($handle); // We're not using it anymore
-		mt_srand((double)microtime()*1000000); // seed for PHP < 4.2
+		mt_srand((float)microtime()*1000000); // seed for PHP < 4.2
 		$rand = mt_rand(0, $i); // $i was incremented as we went along
 		return trailingslashit(WP_CONTENT_URL).trailingslashit($folder).$files[$rand];
 	}
