@@ -7,7 +7,7 @@
  */
 
 if (!defined('SUFFUSION_THEME_VERSION')) {
-	define('SUFFUSION_THEME_VERSION', '4.6.8');
+	define('SUFFUSION_THEME_VERSION', '4.6.9');
 }
 
 require_once(get_template_directory().'/functions/framework.php');
