@@ -1280,7 +1280,7 @@ class Suffusion_Options_Renderer {
 					add_settings_field($section.'-'.$ctr, '', array(&$this, "create_suf_grouping"), $parent, $section, $value);
 					break;
 
-				case "text";
+				case "text":
 					add_settings_field($value['id'], '', array(&$this, "create_section_for_text"), $parent, $section, $value);
 					break;
 
@@ -1308,7 +1308,7 @@ class Suffusion_Options_Renderer {
 					add_settings_field($value['id'], '', array(&$this, "create_section_for_color_picker"), $parent, $section, $value);
 					break;
 
-				case "upload";
+				case "upload":
 					add_settings_field($value['id'], '', array(&$this, "create_section_for_upload"), $parent, $section, $value);
 					break;
 
