@@ -1,3 +1,7 @@
+Version 4.6.9 - 28 December 2026
+============================================
+- Fix PHP deprecated messages (#111)
+ 
 Version 4.6.8 - 21 October 2026
 ============================================
 - Remove obsolete box-sizing styles (#107)
