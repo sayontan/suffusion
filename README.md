@@ -13,6 +13,10 @@ To install the theme:
 2. Unzip the contents to your `wp-content/themes` folder of your WordPress installation
 3. Activate the theme from your WordPress dashboard, under Appearance &rarr; Themes
 
+## Preparing a release
+
+Run the **Prepare release** workflow manually on the `master` branch of `sayontan/suffusion`. It packages `code` as `dist/suffusion.<version>.zip`, using the version in `code/style.css`, and creates or updates a pull request from the `release` branch to `master`. The repository's Actions settings must allow GitHub Actions to create pull requests.
+
 ## Old Versions
 
 The last version officially released through WordPress was 4.4.9. The ZIP file corresponding to it and other old versions have been made available in the [Suffusion Archive](https://github.com/mbtools/suffusion-archive).
