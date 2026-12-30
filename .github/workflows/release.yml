@@ -1,0 +1,48 @@
+name: Prepare release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'sayontan/suffusion' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Package theme
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          version=$(sed -nE 's/^[[:space:]]*\*?[[:space:]]*Version:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' code/style.css)
+          if [[ ! "$version" =~ ^[[:alnum:]][[:alnum:].+_-]*$ ]]; then
+            echo "::error::Expected exactly one valid Version in code/style.css."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          cp -a code suffusion
+          zip -qr "suffusion.$version.zip" suffusion
+          mv "suffusion.$version.zip" dist/
+          rm -rf suffusion
+
+      - name: Create release pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: release
+          base: master
+          add-paths: dist/suffusion.${{ steps.package.outputs.version }}.zip
+          commit-message: Release ${{ steps.package.outputs.version }}
+          title: Release ${{ steps.package.outputs.version }}
+          body: Package Suffusion version ${{ steps.package.outputs.version }}.
