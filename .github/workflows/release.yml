@@ -17,8 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Package theme
         id: package
         shell: bash
@@ -38,7 +37,8 @@ jobs:
           rm -rf suffusion
 
       - name: Create release pull request
-        uses: peter-evans/create-pull-request@v7
+        id: pull-request
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           branch: release
           base: master
@@ -46,3 +46,83 @@ jobs:
           commit-message: Release ${{ steps.package.outputs.version }}
           title: Release ${{ steps.package.outputs.version }}
           body: Package Suffusion version ${{ steps.package.outputs.version }}.
+
+      - name: Merge release pull request
+        id: merge
+        if: steps.pull-request.outputs.pull-request-number != '' && steps.pull-request.outputs.pull-request-operation != 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pull-request.outputs.pull-request-number }}
+          PR_HEAD_SHA: ${{ steps.pull-request.outputs.pull-request-head-sha }}
+        run: gh pr merge "$PR_NUMBER" --merge --auto --match-head-commit "$PR_HEAD_SHA"
+
+      - name: Create draft release
+        if: steps.pull-request.outputs.pull-request-number != '' && steps.pull-request.outputs.pull-request-operation != 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pull-request.outputs.pull-request-number }}
+          VERSION: ${{ steps.package.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          pr=$(gh pr view "$PR_NUMBER" --json state,mergeCommit --jq '.state + " " + (.mergeCommit.oid // "")')
+          state=${pr%% *}
+          merge_sha=${pr#* }
+          if [[ "$state" != MERGED ]]; then
+            echo "::notice::The pull request has not merged yet; no draft release was created."
+            exit 0
+          fi
+          if [[ -z "$merge_sha" || "$merge_sha" == "$pr" ]]; then
+            echo "::error::The merged pull request has no merge commit."
+            exit 1
+          fi
+
+          tag="v$VERSION"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "::error::Tag $tag already exists; refusing to create a release for an existing tag."
+            exit 1
+          else
+            status=$?
+            if [[ "$status" != 2 ]]; then
+              echo "::error::Could not check whether tag $tag exists."
+              exit "$status"
+            fi
+          fi
+          gh release create "$tag" --draft --title "$tag" --notes "$tag" --generate-notes --target "$merge_sha"
+
+      - name: Delete release branch after merge
+        if: always() && steps.merge.outcome == 'success'
+        timeout-minutes: 350
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pull-request.outputs.pull-request-number }}
+          PR_HEAD_SHA: ${{ steps.pull-request.outputs.pull-request-head-sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          while true; do
+            pr=$(gh pr view "$PR_NUMBER" --json state,headRefOid --jq '.state + " " + .headRefOid')
+            state=${pr%% *}
+            head_sha=${pr#* }
+            if [[ "$head_sha" != "$PR_HEAD_SHA" ]]; then
+              echo "::error::The pull request head changed; refusing to delete the release branch."
+              exit 1
+            fi
+            case "$state" in
+              MERGED) break ;;
+              OPEN) sleep 60 ;;
+              *)
+                echo "::error::The pull request is $state, not merged."
+                exit 1
+                ;;
+            esac
+          done
+
+          remote_ref=$(git ls-remote --heads origin refs/heads/release)
+          if [[ -z "$remote_ref" ]]; then
+            echo "The release branch has already been deleted."
+            exit 0
+          fi
+          git push --force-with-lease="refs/heads/release:$PR_HEAD_SHA" origin :refs/heads/release
