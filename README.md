@@ -13,10 +13,13 @@ To install the theme:
 2. Unzip the contents to your `wp-content/themes` folder of your WordPress installation
 3. Activate the theme from your WordPress dashboard, under Appearance &rarr; Themes
 
+<<<<<<< Updated upstream
+=======
 ## Preparing a release
 
-Run the **Prepare release** workflow manually on the `master` branch of `sayontan/suffusion`. It packages `code` as `dist/suffusion.<version>.zip`, using the version in `code/style.css`, and creates or updates a pull request from the `release` branch to `master`. The repository's Actions settings must allow GitHub Actions to create pull requests.
+Run the **Prepare release** workflow manually on the `master` branch of `sayontan/suffusion`. It packages `code` as `dist/suffusion.<version>.zip`, using the version in `code/style.css`, and creates or updates a pull request from the `release` branch to `master`. The workflow merges the pull request immediately if permitted, or enables auto-merge until the requirements are met. After an immediate merge, it creates a draft GitHub release with a `v<version>` tag and generated notes. If the merge is delayed, the draft must be created separately. The workflow waits up to 350 minutes for the merge before deleting the unchanged `release` branch; if it times out, delete the branch separately after the merge. The repository's Actions settings must allow GitHub Actions to create pull requests, and auto-merge must be enabled if requirements delay the merge.
 
+>>>>>>> Stashed changes
 ## Old Versions
 
 The last version officially released through WordPress was 4.4.9. The ZIP file corresponding to it and other old versions have been made available in the [Suffusion Archive](https://github.com/mbtools/suffusion-archive).
